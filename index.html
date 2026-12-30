@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Service health lab</title>
+<style>
+body{background:#10182b;color:#f2f7ff;font:16px system-ui;margin:8vh auto;max-width:900px;padding:20px}
+header,label,small{color:#a6bad7}header{letter-spacing:3px;font-size:12px}
+h1{font-size:clamp(30px,5vw,52px);margin:12px 0}
+section{display:flex;gap:24px;flex-wrap:wrap;margin:30px 0;align-items:center}
+select{background:#20324c;border:0;color:white;padding:10px;border-radius:8px}
+article{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;align-items:center;gap:12px;padding:22px;background:#1a2943;margin:8px 0;border-radius:12px}
+strong{color:#59e2bc}.Unavailable{color:#ff858f}.Slow,.Rejected{color:#ffce81}
+@media(max-width:600px){article{grid-template-columns:1fr 1fr}}
+</style>
+<header>OPERATIONS / SIMULATED TRAFFIC</header>
+<h1>Service health lab</h1>
+<section><label>Scenario <select id="scene"><option>Incident</option><option>Recovery</option></select></label>
+<label>Latency limit <input type="range" min="200" max="1600" step="50" value="800" id="limit">
+<output id="value"></output></label></section>
+<p id="summary" aria-live="polite"></p><main></main>
+<small>One synthetic observation per service. Adjust the threshold to test alert sensitivity.</small>
+<script src="health.js"></script>
+<script>
+const samples = [
+  ['Atlas / Payment',200,154], ['Birch / Contract',503,940],
+  ['Cedar / Refund',200,1210], ['Delta / Inquiry',401,210]
+];
+const limit = document.querySelector('#limit');
+const scene = document.querySelector('#scene');
+function render() {
+  let healthy = 0;
+  document.querySelector('#value').textContent = limit.value + ' ms';
+  document.querySelector('main').innerHTML = samples.map(([name, code, ms], i) => {
+    if (scene.selectedIndex) { code = 200; ms = 130 + i * 36; }
+    const state = classify(code, ms, Number(limit.value));
+    if (state === 'Healthy') healthy++;
+    return '<article><b>'+name+'</b><span>HTTP '+code+'</span><span>'+ms+
+      ' ms</span><strong class="'+state+'">'+state+'</strong></article>';
+  }).join('');
+  document.querySelector('#summary').textContent = healthy+' of '+samples.length+' healthy';
+}
+limit.oninput = scene.onchange = render;
+render();
+</script></html>
